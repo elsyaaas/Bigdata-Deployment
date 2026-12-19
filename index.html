@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Analisis US Accidents</title>
+<meta name="claude:search" content="Alat web untuk mengunggah file CSV dataset US Accidents dari Kaggle lalu mengolahnya di browser. Pilih analisis, lalu lihat visualisasi negara bagian, jam, hari, cuaca, dan tahun yang paling parah, lengkap dengan grafik batang, donat, garis, dan peta panas. Mirip dasbor analitik data kecelakaan.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f7f9;--card:#fff;--ink:#14181f;--mut:#5c6675;--line:#e2e6ec;--acc:#e8590c;--acc2:#1c7ed6;--bar:#e8590c;--hot:#c92a2a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1318;--card:#171c23;--ink:#e8ecf1;--mut:#97a1b0;--line:#27303b;--acc:#ff8a4c;--acc2:#5aa9f5;--bar:#ff8a4c;--hot:#ff6b6b}}
+:root[data-theme="dark"]{--bg:#0f1318;--card:#171c23;--ink:#e8ecf1;--mut:#97a1b0;--line:#27303b;--acc:#ff8a4c;--acc2:#5aa9f5;--bar:#ff8a4c;--hot:#ff6b6b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 56px}
+h1{font-size:26px;margin:8px 0 4px}
+h2{font-size:16px;margin:0 0 12px}
+p.sub{color:var(--mut);margin:0 0 20px}
+a{color:var(--acc2)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.num{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;font-size:13px;margin-right:8px}
+.off{opacity:.45;pointer-events:none}
+.drop{display:block;border:2px dashed var(--line);border-radius:12px;padding:34px 16px;text-align:center;color:var(--mut);cursor:pointer;transition:.15s}
+.drop:hover,.drop.hot{border-color:var(--acc);color:var(--ink)}
+.drop b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+.drop input{display:none}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:99px;padding:6px 12px;cursor:pointer;user-select:none}
+.chip input{accent-color:var(--acc)}
+button{font:inherit;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 18px;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button:disabled{opacity:.5;cursor:not-allowed}
+.prog{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:14px;display:none}
+.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .1s}
+#msg{font-size:13px;color:var(--mut);margin-top:8px;min-height:20px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.kpi span{display:block;font-size:12px;color:var(--mut)}
+.kpi b{font-size:21px}
+.worst{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:16px}
+.w{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--hot);border-radius:10px;padding:12px}
+.w small{color:var(--mut);display:block}
+.w b{display:block;font-size:22px;color:var(--hot);margin:2px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.full{grid-column:1/-1}
+@media(max-width:720px){.grid{grid-template-columns:1fr}}
+.b{display:grid;grid-template-columns:92px 1fr 96px;gap:8px;align-items:center;margin:5px 0;font-size:13px}
+.b span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b .t{height:14px;background:var(--line);border-radius:4px;overflow:hidden}
+.b .t i{display:block;height:100%;border-radius:4px}
+.b em{font-style:normal;text-align:right;color:var(--mut)}
+.hours{display:flex;align-items:flex-end;gap:3px;height:140px}
+.hours div{flex:1;border-radius:3px 3px 0 0;min-height:2px;background:var(--acc2)}
+.lbl{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:4px}
+.heat{display:grid;grid-template-columns:34px repeat(24,minmax(0,1fr));gap:2px;font-size:11px;color:var(--mut);align-items:center}
+.heat .h{height:20px;border-radius:3px}
+.donut{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.donut svg{width:150px;height:150px;flex:none}
+.leg div{display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0}
+.leg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+svg text{fill:var(--mut);font-size:9px}
+.note{font-size:12px;color:var(--mut)}
+summary{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;list-style:none;font-size:16px;font-weight:600;user-select:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"\25BE";font-size:15px;color:var(--mut);border:1px solid var(--line);border-radius:6px;width:26px;height:26px;display:grid;place-items:center;flex:none;transition:transform .15s}
+details:not([open])>summary::after{transform:rotate(-90deg)}
+details.sec{margin-bottom:16px}
+details.sec>summary{margin-bottom:12px}
+details.sec>.worst{margin-bottom:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🚧 Analisis US Accidents</h1>
+<p class="sub">Unggah file CSV dari Kaggle (<a href="https://www.kaggle.com/datasets/sobhanmoosavi/us-accidents" target="_blank" rel="noopener">US Accidents 2016–2023</a>), pilih analisisnya, lalu lihat mana yang paling parah. Data diproses di browser Anda dan tidak dikirim ke server.</p>
+
+<div class="card" id="c1">
+<h2><span class="num">1</span>Unggah data CSV</h2>
+<label class="drop" id="drop"><b>Pilih atau seret file CSV ke sini</b>Contoh: US_Accidents_March23.csv<input type="file" id="file" accept=".csv,text/csv"></label>
+<div id="fileinfo" class="note" style="margin-top:10px">Belum ada file. Belum punya? <a href="#demo" id="demo">Coba dengan data simulasi</a></div>
+</div>
+
+<div class="card off" id="c2">
+<h2><span class="num">2</span>Pilih analisis lalu olah</h2>
+<div class="row" style="margin-bottom:14px">
+<label class="chip"><input type="checkbox" id="o_state">Negara bagian</label>
+<label class="chip"><input type="checkbox" id="o_sev">Keparahan (donat dan persentase parah)</label>
+<label class="chip"><input type="checkbox" id="o_time">Jam dan hari</label>
+<label class="chip"><input type="checkbox" id="o_trend">Tren tahun dan bulan</label>
+<label class="chip"><input type="checkbox" id="o_wx">Cuaca</label>
+<a href="#" id="all" class="note">Pilih semua</a>
+</div>
+<button class="pri" id="run">Olah data</button>
+<div class="prog" id="pg"><i id="bar"></i></div>
+<div id="msg"></div>
+</div>
+
+<div id="out" hidden>
+<h2>Hasil</h2>
+<div class="kpis" id="kpis"></div>
+<details open class="sec" id="wh"><summary>Yang terparah</summary><div class="worst" id="worst"></div></details>
+<div class="grid" id="charts"></div>
+<p class="note" id="nt">Parah berarti severity 3 atau 4. Peringkat berdasarkan persentase parah hanya memakai kategori dengan jumlah kasus yang cukup besar, agar tidak bias oleh sampel kecil.</p>
+</div>
+</div>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var file=null,demo=false,busy=false;
+var fmt=function(n){return n.toLocaleString("id-ID")};
+var pct=function(x){return (x*100).toFixed(1).replace(".",",")+"%"};
+var esc=function(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")};
+var DOW=["Min","Sen","Sel","Rab","Kam","Jum","Sab"],MON=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+var SEVC=["","#2f9e44","#f59f00","#e8590c","#c92a2a"];
+var tick=function(){return new Promise(function(r){setTimeout(r,0)})};
+var Z=function(n){var a=[];for(var i=0;i<n;i++)a.push(0);return a};
+function inc(m,k,v){m.set(k,(m.get(k)||0)+v)}
+
+/* ---------- unggah ---------- */
+var drop=$("drop");
+["dragover","dragenter"].forEach(function(e){drop.addEventListener(e,function(ev){ev.preventDefault();drop.classList.add("hot")})});
+["dragleave","drop"].forEach(function(e){drop.addEventListener(e,function(){drop.classList.remove("hot")})});
+drop.addEventListener("drop",function(ev){ev.preventDefault();if(ev.dataTransfer.files[0])pick(ev.dataTransfer.files[0])});
+$("file").addEventListener("change",function(e){if(e.target.files[0])pick(e.target.files[0])});
+$("demo").addEventListener("click",function(e){e.preventDefault();file=null;demo=true;ready("Data simulasi 200.000 baris (bukan data asli)")});
+function pick(f){file=f;demo=false;ready("✔ "+esc(f.name)+" ("+(f.size/1048576).toFixed(1).replace(".",",")+" MB)")}
+function ready(t){$("fileinfo").innerHTML=t;$("c2").classList.remove("off");$("c2").scrollIntoView({behavior:"smooth",block:"nearest"})}
+$("run").addEventListener("click",run);
+
+/* ---------- parsing ---------- */
+function parseLine(s){
+  if(s.indexOf('"')<0)return s.split(",");
+  var o=[],c="",q=false;
+  for(var i=0;i<s.length;i++){var ch=s[i];
+    if(q){if(ch==='"'){if(s[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
+    else if(ch==='"')q=true;else if(ch===","){o.push(c);c=""}else c+=ch}
+  o.push(c);return o}
+
+function newAgg(){return{n:0,ix:null,state:new Map(),stateS:new Map(),sev:Z(5),hour:Z(24),hourS:Z(24),dow:Z(7),heat:Z(168),year:new Map(),month:Z(12),wx:new Map(),wxS:new Map(),dc:{},o:null}}
+
+function feed(lines,A){
+  var ix=A.ix,o=A.o;
+  for(var i=0;i<lines.length;i++){
+    var ln=lines[i];if(!ln)continue;
+    if(!ix){
+      var h=parseLine(ln.replace(/\r$/,""));
+      ix={sev:h.indexOf("Severity"),t:h.indexOf("Start_Time"),s:h.indexOf("State"),w:h.indexOf("Weather_Condition")};
+      if(ix.sev<0||ix.s<0)throw new Error("Kolom Severity atau State tidak ditemukan. Pastikan ini file US Accidents.");
+      A.ix=ix;continue}
+    var f=parseLine(ln),sev=parseInt(f[ix.sev]);if(!(sev>=1&&sev<=4))continue;
+    var sv=sev>=3?1:0;A.n++;A.sev[sev]++;
+    if(o.state){var st=f[ix.s]||"?";inc(A.state,st,1);if(sv)inc(A.stateS,st,1)}
+    if((o.time||o.trend)&&ix.t>=0){
+      var t=f[ix.t];
+      if(t&&t.length>=13){
+        var hr=+t.substr(11,2);
+        if(o.time){var d=t.substr(0,10),dw=A.dc[d];
+          if(dw===undefined){dw=new Date(Date.UTC(+d.substr(0,4),+d.substr(5,2)-1,+d.substr(8,2))).getUTCDay();A.dc[d]=dw}
+          A.hour[hr]++;A.dow[dw]++;A.heat[dw*24+hr]++;if(sv)A.hourS[hr]++}
+        if(o.trend){inc(A.year,t.substr(0,4),1);A.month[+t.substr(5,2)-1]++}
+      }}
+    if(o.wx&&ix.w>=0){var w=f[ix.w]||"Unknown";inc(A.wx,w,1);if(sv)inc(A.wxS,w,1)}
+  }}
+
+function demoLines(n){
+  var S=["CA","FL","TX","SC","NY","NC","VA","PA","MN","OR","AZ","GA","IL","TN","MI"],W=["Fair","Clear","Mostly Cloudy","Overcast","Light Rain","Cloudy","Fog","Heavy Rain","Snow","Partly Cloudy"];
+  var L=["ID,Severity,Start_Time,State,Weather_Condition"];
+  var pk=function(a){return a[Math.floor(Math.pow(Math.random(),1.6)*a.length)]};
+  for(var i=0;i<n;i++){
+    var hr=Math.random()<.5?(6+Math.floor(Math.random()*4)):(14+Math.floor(Math.random()*5));
+    if(Math.random()<.25)hr=Math.floor(Math.random()*24);
+    var w=pk(W),r=Math.random(),sev=r<.03?1:r<.8?2:r<.95?3:4;
+    if((w==="Fog"||w==="Snow"||w==="Heavy Rain")&&Math.random()<.3)sev=Math.min(4,sev+1);
+    var yr=2016+Math.floor(Math.pow(Math.random(),.7)*8),mo=1+Math.floor(Math.random()*12),dd=1+Math.floor(Math.random()*28);
+    L.push("A-"+i+","+sev+","+yr+"-"+String(mo).padStart(2,"0")+"-"+String(dd).padStart(2,"0")+" "+String(hr).padStart(2,"0")+":15:00,"+pk(S)+","+w)}
+  return L}
+
+$("all").addEventListener("click",function(e){e.preventDefault();var ids=["o_state","o_sev","o_time","o_trend","o_wx"],any=ids.some(function(i){return !$(i).checked});ids.forEach(function(i){$(i).checked=any});this.textContent=any?"Kosongkan semua":"Pilih semua"});
+
+/* ---------- jalankan ---------- */
+async function run(){
+  if(busy)return;busy=true;$("run").disabled=true;
+  var A=newAgg(),t0=performance.now();
+  A.o={state:$("o_state").checked,sev:$("o_sev").checked,time:$("o_time").checked,trend:$("o_trend").checked,wx:$("o_wx").checked};
+  if(!(A.o.state||A.o.sev||A.o.time||A.o.trend||A.o.wx)){$("msg").textContent="Centang minimal satu analisis dulu.";busy=false;$("run").disabled=false;return}
+  $("pg").style.display="block";$("bar").style.width="0";$("msg").textContent="Membaca data…";$("out").hidden=true;
+  try{
+    if(demo){
+      var all=demoLines(200000);
+      for(var i=0;i<all.length;i+=40000){feed(all.slice(i,i+40000),A);$("bar").style.width=Math.min(100,(i+40000)/all.length*100)+"%";$("msg").textContent=fmt(A.n)+" baris diproses";await tick()}
+    }else{
+      var rd=file.stream().getReader(),dec=new TextDecoder(),buf="",read=0;
+      for(;;){
+        var r=await rd.read();
+        if(r.value){buf+=dec.decode(r.value,{stream:true});read+=r.value.length}
+        if(!r.done&&buf.length<8000000)continue;
+        var cut=r.done?buf.length:buf.lastIndexOf("\n");
+        if(cut>0){var lines=buf.slice(0,cut).split("\n");buf=r.done?"":buf.slice(cut+1);feed(lines,A)}
+        $("bar").style.width=Math.min(100,read/file.size*100)+"%";
+        $("msg").textContent=fmt(A.n)+" baris diproses ("+(read/1048576).toFixed(0)+" MB)";
+        await tick();if(r.done)break}
+    }
+    if(!A.n)throw new Error("Tidak ada baris data yang valid di file ini.");
+    $("bar").style.width="100%";
+    $("msg").textContent="✔ Selesai dalam "+((performance.now()-t0)/1000).toFixed(1).replace(".",",")+" detik";
+    render(A,(performance.now()-t0)/1000);
+  }catch(e){$("msg").textContent="⚠ "+e.message}
+  busy=false;$("run").disabled=false}
+
+/* ---------- tampilan ---------- */
+function bars(rows,max){return rows.map(function(r){return '<div class="b"><span title="'+esc(r[0])+'">'+esc(r[0])+'</span><div class="t"><i style="width:'+Math.max(1,r[1]/max*100)+'%;background:'+(r[3]||"var(--bar)")+'"></i></div><em>'+r[2]+'</em></div>'}).join("")}
+function card(t,h,full){return '<details open class="card'+(full?' full':'')+'" style="margin:0"><summary>'+t+'</summary><div style="margin-top:12px">'+h+'</div></details>'}
+function arr(m,sm){var a=[];m.forEach(function(v,k){a.push({k:k,n:v,s:(sm&&sm.get(k))||0})});return a}
+
+function render(A,secs){
+  var o=A.o,n=A.n,severe=A.sev[3]+A.sev[4],th=Math.max(50,Math.round(n*0.0005)),W=[],C=[],K=[];
+  K.push(["Total kecelakaan",fmt(n)]);if(o.sev)K.push(["Kasus parah (3–4)",pct(severe/n)]);
+  var years=Array.from(A.year.keys()).sort();
+  if(o.trend&&years.length)K.push(["Rentang tahun",years[0]+"–"+years[years.length-1]]);
+  if(o.state)K.push(["Negara bagian",fmt(A.state.size)]);
+  K.push(["Waktu proses",secs.toFixed(1).replace(".",",")+" dtk"]);
+  $("kpis").innerHTML=K.map(function(k){return '<div class="kpi"><span>'+k[0]+'</span><b>'+k[1]+'</b></div>'}).join("");
+  function wc(icon,lab,val,sub){W.push('<div class="w"><small>'+icon+" "+lab+'</small><b>'+esc(val)+'</b><small>'+sub+'</small></div>')}
+
+  if(o.state){
+    var sa=arr(A.state,A.stateS).sort(function(a,b){return b.n-a.n}),t1=sa.slice(0,10);
+    wc("📍","Kecelakaan terbanyak",sa[0].k,fmt(sa[0].n)+" kasus ("+pct(sa[0].n/n)+" dari total)");
+    var sr=sa.filter(function(x){return x.n>=th}).sort(function(a,b){return b.s/b.n-a.s/a.n});
+    if(o.sev&&sr.length)wc("⚠️","Paling sering parah",sr[0].k,pct(sr[0].s/sr[0].n)+" kasusnya parah ("+fmt(sr[0].n)+" kasus)");
+    C.push(card("10 negara bagian dengan kecelakaan terbanyak",bars(t1.map(function(x){return[x.k,x.n,fmt(x.n)+(o.sev?" · "+pct(x.s/x.n):"")]}),t1[0].n)));
+    var t2=sr.slice(0,10);
+    if(o.sev)C.push(card("10 negara bagian dengan persentase parah tertinggi",bars(t2.map(function(x){return[x.k,x.s/x.n,pct(x.s/x.n),"var(--hot)"]}),t2.length?t2[0].s/t2[0].n:1)));
+  }
+  if(o.sev){
+    var tot=A.sev[1]+A.sev[2]+A.sev[3]+A.sev[4],off=0,circ="",leg="";
+    for(var s=1;s<=4;s++){var p=A.sev[s]/tot*100;
+      circ+='<circle cx="18" cy="18" r="15.9155" fill="none" stroke="'+SEVC[s]+'" stroke-width="6" stroke-dasharray="'+p+' '+(100-p)+'" stroke-dashoffset="'+(25-off)+'"/>';off+=p;
+      leg+='<div><i style="background:'+SEVC[s]+'"></i>Level '+s+': '+fmt(A.sev[s])+' ('+pct(A.sev[s]/tot)+')</div>'}
+    C.push(card("Tingkat keparahan",'<div class="donut"><svg viewBox="0 0 36 36">'+circ+'</svg><div class="leg">'+leg+'</div></div>'));
+  }
+  if(o.time){
+    var mh=Math.max.apply(null,A.hour),ph=A.hour.indexOf(mh),hh="";
+    A.hour.forEach(function(v,i){hh+='<div title="'+String(i).padStart(2,"0")+':00 · '+fmt(v)+' kasus'+(o.sev?' · '+pct(v?A.hourS[i]/v:0)+' parah':'')+'" style="height:'+(v/mh*100)+'%;'+(i===ph?'background:var(--hot)':'')+'"></div>'});
+    wc("🕗","Jam paling rawan",String(ph).padStart(2,"0")+":00",fmt(mh)+" kasus ("+pct(mh/n)+" dari total)");
+    C.push(card("Kecelakaan per jam",'<div class="hours">'+hh+'</div><div class="lbl"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>'));
+    var md=Math.max.apply(null,A.dow),pd=A.dow.indexOf(md),ord=[1,2,3,4,5,6,0];
+    wc("📅","Hari terpadat",DOW[pd],fmt(md)+" kasus ("+pct(md/n)+" dari total)");
+    C.push(card("Kecelakaan per hari",bars(ord.map(function(d){return[DOW[d],A.dow[d],fmt(A.dow[d]),d===pd?"var(--hot)":""]}),md)));
+    var mx=Math.max.apply(null,A.heat),hm='<div class="heat"><span></span>';
+    for(var hr2=0;hr2<24;hr2++)hm+='<span style="text-align:center">'+(hr2%3===0?hr2:"")+'</span>';
+    ord.forEach(function(d){hm+='<span>'+DOW[d]+'</span>';for(var h2=0;h2<24;h2++){var v=A.heat[d*24+h2];hm+='<div class="h" title="'+DOW[d]+' '+String(h2).padStart(2,"0")+':00 · '+fmt(v)+' kasus" style="background:rgba(232,89,12,'+Math.max(.06,v/mx).toFixed(2)+')"></div>'}});
+    C.push(card("Peta panas: jam × hari (makin pekat makin banyak)",hm+'</div>',true));
+  }
+  if(o.trend&&years.length){
+    var ya=years.map(function(y){return A.year.get(y)}),my=Math.max.apply(null,ya),py=years[ya.indexOf(my)];
+    wc("📈","Tahun tertinggi",py,fmt(my)+" kasus");
+    var W2=400,H=150,px=function(i){return 30+i*(W2-45)/Math.max(1,years.length-1)},pyv=function(v){return 10+(H-30)*(1-v/my)};
+    var pts=ya.map(function(v,i){return px(i)+","+pyv(v)}).join(" "),lab="",dots="";
+    ya.forEach(function(v,i){lab+='<text x="'+px(i)+'" y="'+(H-5)+'" text-anchor="middle">'+years[i]+'</text>';dots+='<circle cx="'+px(i)+'" cy="'+pyv(v)+'" r="3" style="fill:var(--acc2)"><title>'+years[i]+': '+fmt(v)+'</title></circle>'});
+    C.push(card("Tren per tahun",'<svg viewBox="0 0 '+W2+' '+H+'" width="100%"><polyline points="'+pts+'" fill="none" style="stroke:var(--acc2)" stroke-width="2"/>'+dots+lab+'<text x="2" y="14">'+fmt(my)+'</text></svg>'));
+    var mm=Math.max.apply(null,A.month),pm=A.month.indexOf(mm);
+    C.push(card("Kecelakaan per bulan (semua tahun)",bars(MON.map(function(m,i){return[m,A.month[i],fmt(A.month[i]),i===pm?"var(--hot)":""]}),mm)));
+  }
+  if(o.wx){
+    var wa=arr(A.wx,A.wxS).sort(function(a,b){return b.n-a.n}),w1=wa.slice(0,10);
+    var wr=wa.filter(function(x){return x.n>=th}).sort(function(a,b){return b.s/b.n-a.s/a.n}),w2=wr.slice(0,10);
+    if(o.sev&&wr.length)wc("🌧️","Cuaca paling berbahaya",wr[0].k,pct(wr[0].s/wr[0].n)+" kasusnya parah ("+fmt(wr[0].n)+" kasus)");
+    C.push(card("10 kondisi cuaca terbanyak",bars(w1.map(function(x){return[x.k,x.n,fmt(x.n)+(o.sev?" · "+pct(x.s/x.n):"")]}),w1[0].n)));
+    if(o.sev)C.push(card("10 cuaca dengan persentase parah tertinggi",bars(w2.map(function(x){return[x.k,x.s/x.n,pct(x.s/x.n),"var(--hot)"]}),w2.length?w2[0].s/w2[0].n:1)));
+  }
+  $("nt").hidden=!o.sev;$("wh").hidden=!W.length;$("worst").innerHTML=W.join("");$("charts").innerHTML=C.join("");
+  $("out").hidden=false;$("out").scrollIntoView({behavior:"smooth",block:"start"})}
+})();
+</script>
+</body>
+</html>
